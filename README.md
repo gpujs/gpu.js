@@ -246,7 +246,6 @@ Libraries and tools built on GPU.js:
 * [gpujs-hive-compute](https://github.com/HarshKhandeparkar/gpujs-hive-compute) — distribute a GPU.js computation across multiple machines via WebRTC
 
 A note on CodePen: its JavaScript "loop protection" rewrites loops inside kernel functions (injecting `window.CP.shouldStopExecution(...)`), which breaks kernel transpilation. Disable loop protection in the pen's JS settings, or use Observable/JSFiddle instead.
-||||||| 6d7dde3
 
 ## Installation
 On Linux, ensure you have the correct header files installed: `sudo apt install mesa-common-dev libxi-dev` (adjust for your distribution)
@@ -262,6 +261,18 @@ npm install gpu.js --save
 ```bash
 yarn add gpu.js
 ```
+
+### pnpm
+
+If pnpm cannot resolve the native `gl` dependency in your setup, add the
+following to your project's `.npmrc` before installing:
+
+```ini
+shamefully-hoist=true
+```
+
+This is a reported workaround for pnpm's stricter dependency layout; it is not
+needed for npm's default installation.
 
 [npm package](https://www.npmjs.com/package/gpu.js)
 ### Node
