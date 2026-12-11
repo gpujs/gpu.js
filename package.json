@@ -72,7 +72,7 @@
   "typings": "./src/index.d.ts",
   "overrides": {
     "gl": {
-      "node-gyp": "^11.4.2"
+      "node-gyp": "^13.2.0"
     },
     "immutable": "^4.3.9",
     "minimatch": "^11.0.4",
