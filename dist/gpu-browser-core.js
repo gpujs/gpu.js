@@ -5,7 +5,7 @@
  * GPU Accelerated JavaScript
  *
  * @version 2.24.2
- * @date Wed Dec 30 2026 11:50:27 GMT+0800 (Singapore Standard Time)
+ * @date Wed Dec 30 2026 11:58:49 GMT+0800 (Singapore Standard Time)
  *
  * @license MIT
  * The MIT License
@@ -1674,26 +1674,21 @@
         traceFunctionCalls(functionName, retList) {
           functionName = functionName || "kernel";
           retList = retList || [];
-          if (this.nativeFunctionNames.indexOf(functionName) > -1) {
-            const nativeFunctionIndex = retList.indexOf(functionName);
-            if (nativeFunctionIndex === -1) retList.push(functionName); else {
-              const dependantNativeFunctionName = retList.splice(nativeFunctionIndex, 1)[0];
-              retList.push(dependantNativeFunctionName);
-            }
-            return retList;
-          }
-          const functionNode = this.functionMap[functionName];
-          if (functionNode) {
-            const functionIndex = retList.indexOf(functionName);
-            if (functionIndex === -1) {
-              retList.push(functionName);
+          const visited = new Set(retList);
+          const finished = [];
+          const visit = name => {
+            if (visited.has(name)) return;
+            visited.add(name);
+            if (this.nativeFunctionNames.indexOf(name) === -1) {
+              const functionNode = this.functionMap[name];
+              if (!functionNode) return;
               functionNode.toString();
-              for (let i = 0; i < functionNode.calledFunctions.length; ++i) this.traceFunctionCalls(functionNode.calledFunctions[i], retList);
-            } else {
-              const dependantFunctionName = retList.splice(functionIndex, 1)[0];
-              retList.push(dependantFunctionName);
+              for (let i = functionNode.calledFunctions.length - 1; i >= 0; --i) visit(functionNode.calledFunctions[i]);
             }
-          }
+            finished.push(name);
+          };
+          visit(functionName);
+          for (let i = finished.length - 1; i >= 0; --i) retList.push(finished[i]);
           return retList;
         }
         getPrototypeString(functionName) {

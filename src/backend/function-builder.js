@@ -270,43 +270,30 @@ class FunctionBuilder {
     functionName = functionName || 'kernel';
     retList = retList || [];
 
-    if (this.nativeFunctionNames.indexOf(functionName) > -1) {
-      const nativeFunctionIndex = retList.indexOf(functionName);
-      if (nativeFunctionIndex === -1) {
-        retList.push(functionName);
-      } else {
-        /**
-         * https://github.com/gpujs/gpu.js/issues/207
-         * if dependent function is already in the list, because a function depends on it, and because it has
-         * already been traced, we know that we must move the dependent function to the end of the the retList.
-         * */
-        const dependantNativeFunctionName = retList.splice(nativeFunctionIndex, 1)[0];
-        retList.push(dependantNativeFunctionName);
-      }
-      return retList;
-    }
-
-    const functionNode = this.functionMap[functionName];
-    if (functionNode) {
-      // Check if function already exists
-      const functionIndex = retList.indexOf(functionName);
-      if (functionIndex === -1) {
-        retList.push(functionName);
+    // Depth first, recording each function once everything it calls has been
+    // recorded, so reversed, every caller precedes its callees (#207, #727).
+    // Marking a function visited on entry also ends recursive call graphs,
+    // which the cpu and webasm backends support.
+    const visited = new Set(retList);
+    const finished = [];
+    const visit = name => {
+      if (visited.has(name)) return;
+      visited.add(name);
+      if (this.nativeFunctionNames.indexOf(name) === -1) {
+        const functionNode = this.functionMap[name];
+        if (!functionNode) return;
         functionNode.toString(); //ensure JS trace is done
-      } else {
-        /**
-         * https://github.com/gpujs/gpu.js/issues/207
-         * if dependent function is already in the list, because a function depends on it, and because it has
-         * already been traced, we know that we must move the dependent function to the end of the the retList.
-         * */
-        const dependantFunctionName = retList.splice(functionIndex, 1)[0];
-        retList.push(dependantFunctionName);
+        for (let i = functionNode.calledFunctions.length - 1; i >= 0; --i) {
+          visit(functionNode.calledFunctions[i]);
+        }
       }
-      for (let i = 0; i < functionNode.calledFunctions.length; ++i) {
-        this.traceFunctionCalls(functionNode.calledFunctions[i], retList);
-      }
-    }
+      finished.push(name);
+    };
+    visit(functionName);
 
+    for (let i = finished.length - 1; i >= 0; --i) {
+      retList.push(finished[i]);
+    }
     return retList;
   }
 
