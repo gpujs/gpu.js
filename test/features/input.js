@@ -334,3 +334,60 @@ test('.toArray() with grid', () => {
     ]
   );
 });
+
+describe('input size');
+
+// Input accepts its size as an array, an Int32Array or an { x, y, z } object,
+// and stores the object form as an Int32Array. Async mode and pipelines copy
+// their arguments by building a new Input from that stored size.
+const inputSizes = {
+  'array': () => [2, 3],
+  'Int32Array': () => new Int32Array([2, 3]),
+  'object': () => ({ x: 2, y: 3 }),
+};
+const inputSizeResult = [[2, 4], [6, 8], [10, 12]];
+
+function doubleInput(gpu) {
+  return gpu.createKernel(function(a) {
+    return a[this.thread.y][this.thread.x] * 2;
+  }, { output: [2, 3] });
+}
+
+function toArrays(result) {
+  return Array.from(result).map(row => Array.from(row));
+}
+
+Object.keys(inputSizes).forEach(name => {
+  const newInput = () => input(new Float32Array([1, 2, 3, 4, 5, 6]), inputSizes[name]());
+
+  test(`${ name } size cpu`, () => {
+    const gpu = new GPU({ mode: 'cpu' });
+    assert.deepEqual(toArrays(doubleInput(gpu)(newInput())), inputSizeResult);
+    gpu.destroy();
+  });
+
+  test(`${ name } size auto`, () => {
+    const gpu = new GPU();
+    assert.deepEqual(toArrays(doubleInput(gpu)(newInput())), inputSizeResult);
+    gpu.destroy();
+  });
+
+  test(`${ name } size survives being copied`, () => {
+    const original = newInput();
+    const copy = input(original.value, original.size);
+    assert.deepEqual(Array.from(copy.size), [2, 3]);
+    assert.deepEqual(toArrays(copy.toArray()), [[1, 2], [3, 4], [5, 6]]);
+  });
+
+  test(`${ name } size in a pipeline`, async () => {
+    const gpu = new GPU({ mode: 'cpu' });
+    const kernel = doubleInput(gpu);
+    const pipeline = gpu.createPipeline(a => kernel(a));
+    assert.deepEqual(toArrays(await pipeline(newInput())), inputSizeResult);
+    gpu.destroy();
+  });
+});
+
+test('Int32Array size that does not match the value still throws', () => {
+  assert.throws(() => input(new Float32Array(6), new Int32Array([2, 2])), /Input size 6 does not match 2 \* 2 = 4/);
+});
