@@ -752,7 +752,8 @@ class WebGLFunctionNode extends FunctionNode {
       isSafe = this.isSafe(forNode.init) && this.isSafe(forNode.test);
     }
 
-    return this.emitForParts({ initArr, testArr, updateArr, bodyArr, isSafe }, retArr);
+    const hasContinue = this.hasOwnContinue(forNode.body);
+    return this.emitForParts({ initArr, testArr, updateArr, bodyArr, isSafe, hasContinue }, retArr);
   }
 
   /**
@@ -811,7 +812,7 @@ class WebGLFunctionNode extends FunctionNode {
   }
 
   emitForParts(parts, retArr) {
-    const { initArr, testArr, updateArr, bodyArr, isSafe } = parts;
+    const { initArr, testArr, updateArr, bodyArr, isSafe, hasContinue } = parts;
 
     if (isSafe) {
       const initString = initArr.join('');
@@ -823,6 +824,17 @@ class WebGLFunctionNode extends FunctionNode {
       const iVariableName = this.getInternalVariableName('safeI');
       if (initArr.length > 0) {
         retArr.push(initArr.join(''), '\n');
+      }
+      if (hasContinue && updateArr.length > 0) {
+        // `continue` would skip an update at the end of the body, so it runs
+        // ahead of the next test instead. The extra pass is for the update
+        // after the last allowed iteration (#611)
+        retArr.push(`for (int ${iVariableName}=0;${iVariableName}<=LOOP_MAX;${iVariableName}++){\n`);
+        retArr.push(`if (${iVariableName}>0){${updateArr.join('')};}\n`);
+        retArr.push(`if (${iVariableName}==LOOP_MAX${testArr.length > 0 ? ` || !${testArr.join('')}` : ''}) break;\n`);
+        retArr.push(bodyArr.join(''));
+        retArr.push('}\n');
+        return retArr;
       }
       retArr.push(`for (int ${iVariableName}=0;${iVariableName}<LOOP_MAX;${iVariableName}++){\n`);
       if (testArr.length > 0) {

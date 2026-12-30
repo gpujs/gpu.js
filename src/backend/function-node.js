@@ -1178,6 +1178,31 @@ class FunctionNode {
     retArr.push('continue;\n');
     return retArr;
   }
+  /**
+   * @desc Whether a loop body holds a `continue` that belongs to that loop.
+   * Nested loops keep their own.
+   * @param {Object} body - the body of the loop
+   * @returns {Boolean}
+   */
+  hasOwnContinue(body) {
+    const walk = node => {
+      if (!node || typeof node !== 'object') return false;
+      if (Array.isArray(node)) return node.some(walk);
+      switch (node.type) {
+        case 'ContinueStatement':
+          return true;
+        case 'IfStatement':
+          return walk(node.consequent) || walk(node.alternate);
+        case 'BlockStatement':
+          return walk(node.body);
+        case 'SwitchStatement':
+          return node.cases.some(switchCase => walk(switchCase.consequent));
+        default:
+          return false;
+      }
+    };
+    return walk(body);
+  }
   astForStatement(ast, retArr) {
     return retArr;
   }

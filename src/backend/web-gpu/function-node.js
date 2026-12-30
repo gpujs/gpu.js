@@ -760,6 +760,15 @@ class WGSLFunctionNode extends FunctionNode {
       if (initArr.length > 0) {
         retArr.push(initArr.join(''), '\n');
       }
+      if (updateArr.length > 0 && this.hasOwnContinue(forNode.body)) {
+        // see the WebGL emitter: `continue` must not skip the update (#611)
+        retArr.push(`for (var ${ iVariableName } : i32 = 0;${ iVariableName }<=LOOP_MAX;${ iVariableName }++){\n`);
+        retArr.push(`if (${ iVariableName }>0) { ${ updateArr.join('') }; }\n`);
+        retArr.push(`if (${ iVariableName }==LOOP_MAX${ testArr.length > 0 ? ` || !(${ testArr.join('') })` : '' }) { break; }\n`);
+        retArr.push(bodyArr.join(''));
+        retArr.push('}\n');
+        return retArr;
+      }
       retArr.push(`for (var ${ iVariableName } : i32 = 0;${ iVariableName }<LOOP_MAX;${ iVariableName }++){\n`);
       if (testArr.length > 0) {
         // WGSL requires braces on every if
