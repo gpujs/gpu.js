@@ -4,8 +4,8 @@
  *
  * GPU Accelerated JavaScript
  *
- * @version 2.24.1
- * @date Wed Dec 30 2026 02:20:54 GMT+0000 (Coordinated Universal Time)
+ * @version 2.24.2
+ * @date Wed Dec 30 2026 11:50:27 GMT+0800 (Singapore Standard Time)
  *
  * @license MIT
  * The MIT License
