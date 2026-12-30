@@ -913,7 +913,7 @@ Types generally used in the `Texture` class, for #pipelining or for advanced usa
 
 ## Loops
 * Any loops defined inside the kernel must have a maximum iteration count defined by the loopMaxIterations setting.
-* Other than defining the iterations by a constant or fixed value as shown [Dynamic sized via constants](dynamic-sized-via-constants), you can also simply pass the number of iterations as a variable to the kernel
+* Other than defining the iterations by a constant or fixed value as shown [Dynamic sized via constants](#dynamic-sized-via-constants), you can also simply pass the number of iterations as a variable to the kernel
 
 ### Dynamic sized via constants
 ```js
