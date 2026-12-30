@@ -5,7 +5,7 @@
  * GPU Accelerated JavaScript
  *
  * @version 2.24.1
- * @date Thu Sep 24 2026 10:19:52 GMT+0800 (Singapore Standard Time)
+ * @date Wed Dec 30 2026 02:20:54 GMT+0000 (Coordinated Universal Time)
  *
  * @license MIT
  * The MIT License
@@ -4425,7 +4425,7 @@
     var Input = class {
       constructor(value, size) {
         this.value = value;
-        if (Array.isArray(size)) this.size = size; else {
+        if (Array.isArray(size) || ArrayBuffer.isView(size)) this.size = size; else {
           this.size = new Int32Array(3);
           if (size.z) this.size = new Int32Array([ size.x, size.y, size.z ]); else if (size.y) this.size = new Int32Array([ size.x, size.y ]); else this.size = new Int32Array([ size.x ]);
         }

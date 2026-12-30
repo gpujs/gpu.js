@@ -1,7 +1,7 @@
 class Input {
   constructor(value, size) {
     this.value = value;
-    if (Array.isArray(size)) {
+    if (Array.isArray(size) || ArrayBuffer.isView(size)) {
       this.size = size;
     } else {
       this.size = new Int32Array(3);
