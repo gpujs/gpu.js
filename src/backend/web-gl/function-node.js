@@ -22,6 +22,27 @@ class WebGLFunctionNode extends FunctionNode {
     }
   }
 
+  /**
+   * @desc Whether a ternary has a float branch, and a float or an integer literal
+   * in the other: GLSL needs one type for both, so both are then emitted as float
+   * @param {String} consequentType
+   * @param {String} alternateType
+   * @returns {Boolean}
+   */
+  isFloatTernary(consequentType, alternateType) {
+    const isFloat = type => type === 'Number' || type === 'Float';
+    return (isFloat(consequentType) && (isFloat(alternateType) || alternateType === 'LiteralInteger')) ||
+      (consequentType === 'LiteralInteger' && isFloat(alternateType));
+  }
+
+  getType(ast) {
+    if (ast && ast.type === 'ConditionalExpression' &&
+      this.isFloatTernary(this.getType(ast.consequent), this.getType(ast.alternate))) {
+      return 'Number';
+    }
+    return super.getType(ast);
+  }
+
   astConditionalExpression(ast, retArr) {
     if (ast.type !== 'ConditionalExpression') {
       throw this.astErrorOutput('Not a conditional expression', ast);
@@ -44,9 +65,15 @@ class WebGLFunctionNode extends FunctionNode {
     retArr.push('(');
     this.astGeneric(ast.test, retArr);
     retArr.push('?');
-    this.astGeneric(ast.consequent, retArr);
-    retArr.push(':');
-    this.astGeneric(ast.alternate, retArr);
+    if (this.isFloatTernary(consequentType, alternateType)) {
+      this.castLiteralToFloat(ast.consequent, retArr);
+      retArr.push(':');
+      this.castLiteralToFloat(ast.alternate, retArr);
+    } else {
+      this.astGeneric(ast.consequent, retArr);
+      retArr.push(':');
+      this.astGeneric(ast.alternate, retArr);
+    }
     retArr.push(')');
     return retArr;
   }

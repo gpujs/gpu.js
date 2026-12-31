@@ -39,6 +39,12 @@ const KERNELS = {
   'a bitwise operand': function(a, b) {
     return Math.max(6, 1, 2) & 3;
   },
+  'a ternary with a literal in an index': function(a, b) {
+    return a[this.thread.x > 1 ? Math.max(1, 2) : 0] * 100 + b[this.thread.x > 1 ? 0 : Math.min(3, 1)];
+  },
+  'a ternary with a fraction in a bitwise operand': function(a, b) {
+    return (this.thread.x > 1 ? 2.25 : Math.max(1, 3)) & 3;
+  },
 };
 
 function check(assert, name, result) {

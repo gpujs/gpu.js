@@ -5,7 +5,7 @@
  * GPU Accelerated JavaScript
  *
  * @version 2.24.2
- * @date Thu Dec 31 2026 05:27:41 GMT+0000 (Coordinated Universal Time)
+ * @date Thu Dec 31 2026 06:26:09 GMT+0000 (Coordinated Universal Time)
  *
  * @license MIT
  * The MIT License
@@ -5611,6 +5611,14 @@
         super(source, settings);
         if (settings && settings.hasOwnProperty("fixIntegerDivisionAccuracy")) this.fixIntegerDivisionAccuracy = settings.fixIntegerDivisionAccuracy;
       }
+      isFloatTernary(consequentType, alternateType) {
+        const isFloat = type => type === "Number" || type === "Float";
+        return isFloat(consequentType) && (isFloat(alternateType) || alternateType === "LiteralInteger") || consequentType === "LiteralInteger" && isFloat(alternateType);
+      }
+      getType(ast) {
+        if (ast && ast.type === "ConditionalExpression" && this.isFloatTernary(this.getType(ast.consequent), this.getType(ast.alternate))) return "Number";
+        return super.getType(ast);
+      }
       astConditionalExpression(ast, retArr) {
         if (ast.type !== "ConditionalExpression") throw this.astErrorOutput("Not a conditional expression", ast);
         const consequentType = this.getType(ast.consequent);
@@ -5630,9 +5638,15 @@
         retArr.push("(");
         this.astGeneric(ast.test, retArr);
         retArr.push("?");
-        this.astGeneric(ast.consequent, retArr);
-        retArr.push(":");
-        this.astGeneric(ast.alternate, retArr);
+        if (this.isFloatTernary(consequentType, alternateType)) {
+          this.castLiteralToFloat(ast.consequent, retArr);
+          retArr.push(":");
+          this.castLiteralToFloat(ast.alternate, retArr);
+        } else {
+          this.astGeneric(ast.consequent, retArr);
+          retArr.push(":");
+          this.astGeneric(ast.alternate, retArr);
+        }
         retArr.push(")");
         return retArr;
       }
