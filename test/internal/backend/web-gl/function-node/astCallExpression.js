@@ -139,3 +139,27 @@ float user_z=array2(user_hoistSeq0, 0.02);
 return 1.0;
 }`);
 });
+test('handles Math.max with one argument', () => {
+  const node = new WebGLFunctionNode(`function kernel(v) {
+    return Math.max(v);
+  }`, { output: [1], argumentTypes: ['Integer'] });
+  assert.equal(node.toString(), 'float kernel(int user_v) {'
+    + '\nreturn (float(user_v));'
+    + '\n}');
+});
+test('handles Math.max with two arguments', () => {
+  const node = new WebGLFunctionNode(`function kernel(v, v2) {
+    return Math.max(v, v2);
+  }`, { output: [1], argumentTypes: ['Number', 'Integer'] });
+  assert.equal(node.toString(), 'float kernel(float user_v, int user_v2) {'
+    + '\nreturn max(user_v, float(user_v2));'
+    + '\n}');
+});
+test('handles Math.min with four arguments', () => {
+  const node = new WebGLFunctionNode(`function kernel(v, v2, v3, v4) {
+    return Math.min(v, v2, v3, v4);
+  }`, { output: [1], argumentTypes: ['Number', 'Integer', 'Number', 'Number'] });
+  assert.equal(node.toString(), 'float kernel(float user_v, int user_v2, float user_v3, float user_v4) {'
+    + '\nreturn min(min(min(user_v, float(user_v2)), user_v3), user_v4);'
+    + '\n}');
+});

@@ -5,7 +5,7 @@
  * GPU Accelerated JavaScript
  *
  * @version 2.24.2
- * @date Wed Dec 30 2026 11:58:49 GMT+0800 (Singapore Standard Time)
+ * @date Thu Dec 31 2026 05:27:41 GMT+0000 (Coordinated Universal Time)
  *
  * @license MIT
  * The MIT License
@@ -11472,7 +11472,9 @@
           }
         }
         if (this.onFunctionCall) this.onFunctionCall(this.name, functionName, ast.arguments);
-        retArr.push(functionName);
+        const nestedCalls = isMathFunction && (functionName === "max" || functionName === "min") ? ast.arguments.length - 2 : 0;
+        for (let i = 0; i < nestedCalls; i++) retArr.push(`${functionName}(`);
+        if (nestedCalls !== -1) retArr.push(functionName);
         retArr.push("(");
         if (isMathFunction) for (let i = 0; i < ast.arguments.length; ++i) {
           const argument = ast.arguments[i];
@@ -11483,10 +11485,15 @@
             this.castValueToFloat(argument, retArr);
             break;
 
+           case "LiteralInteger":
+            this.castLiteralToFloat(argument, retArr);
+            break;
+
            default:
             this.astGeneric(argument, retArr);
             break;
           }
+          if (i > 0 && i <= nestedCalls) retArr.push(")");
         } else {
           const targetTypes = this.lookupFunctionArgumentTypes(functionName) || [];
           for (let i = 0; i < ast.arguments.length; ++i) {
@@ -16747,7 +16754,9 @@
         if (this.onFunctionCall) this.onFunctionCall(this.name, functionName, ast.arguments);
         const needsIntegerWrap = isMathFunction && integerResultMathFunctions[functionName] && this.isState("building-integer");
         if (needsIntegerWrap) retArr.push("i32(");
-        retArr.push(emitName);
+        const nestedCalls = isMathFunction && (functionName === "max" || functionName === "min") ? ast.arguments.length - 2 : 0;
+        for (let i = 0; i < nestedCalls; i++) retArr.push(`${emitName}(`);
+        if (nestedCalls !== -1) retArr.push(emitName);
         retArr.push("(");
         if (isMathFunction) for (let i = 0; i < ast.arguments.length; ++i) {
           const argument = ast.arguments[i];
@@ -16766,6 +16775,7 @@
             this.astGeneric(argument, retArr);
             break;
           }
+          if (i > 0 && i <= nestedCalls) retArr.push(")");
         } else {
           const targetTypes = this.lookupFunctionArgumentTypes(functionName) || [];
           for (let i = 0; i < ast.arguments.length; ++i) {

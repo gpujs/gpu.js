@@ -1370,7 +1370,17 @@ class WGSLFunctionNode extends FunctionNode {
       retArr.push('i32(');
     }
 
-    retArr.push(emitName);
+    // WGSL max and min take exactly two arguments, JavaScript's take more or fewer:
+    // max(a, b, c) becomes max(max(a, b), c), and max(a) becomes (a)
+    const isMinOrMax = isMathFunction && (functionName === 'max' || functionName === 'min');
+    const nestedCalls = isMinOrMax ? ast.arguments.length - 2 : 0;
+    for (let i = 0; i < nestedCalls; i++) {
+      retArr.push(`${ emitName }(`);
+    }
+
+    if (nestedCalls !== -1) {
+      retArr.push(emitName);
+    }
     retArr.push('(');
 
     if (isMathFunction) {
@@ -1390,6 +1400,9 @@ class WGSLFunctionNode extends FunctionNode {
           default:
             this.astGeneric(argument, retArr);
             break;
+        }
+        if (i > 0 && i <= nestedCalls) {
+          retArr.push(')');
         }
       }
     } else {

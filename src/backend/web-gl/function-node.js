@@ -2140,8 +2140,18 @@ class WebGLFunctionNode extends FunctionNode {
       this.onFunctionCall(this.name, functionName, ast.arguments);
     }
 
+    // GLSL max and min take exactly two arguments, JavaScript's take more or fewer:
+    // max(a, b, c) becomes max(max(a, b), c), and max(a) becomes (a)
+    const isMinOrMax = isMathFunction && (functionName === 'max' || functionName === 'min');
+    const nestedCalls = isMinOrMax ? ast.arguments.length - 2 : 0;
+    for (let i = 0; i < nestedCalls; i++) {
+      retArr.push(`${ functionName }(`);
+    }
+
     // Call the function
-    retArr.push(functionName);
+    if (nestedCalls !== -1) {
+      retArr.push(functionName);
+    }
 
     // Open arguments space
     retArr.push('(');
@@ -2159,9 +2169,15 @@ class WebGLFunctionNode extends FunctionNode {
           case 'Integer':
             this.castValueToFloat(argument, retArr);
             break;
+          case 'LiteralInteger':
+            this.castLiteralToFloat(argument, retArr);
+            break;
           default:
             this.astGeneric(argument, retArr);
             break;
+        }
+        if (i > 0 && i <= nestedCalls) {
+          retArr.push(')');
         }
       }
     } else {

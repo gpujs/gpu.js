@@ -206,3 +206,12 @@ test('a negated operand never fuses into a decrement (#874)', t => {
   });
   t.notOk(/--/.test(wgsl), `no \`--\` in ${ wgsl.split('\n').filter(l => l.indexOf('user_a') !== -1).join(' ') }`);
 });
+
+test('Math.max and Math.min nest, WGSL takes exactly two arguments', t => {
+  const wgsl = translate(function (a, b, c, d) {
+    return Math.max(a, b, c, d) + Math.min(a, b) + Math.max(a);
+  }, { argumentTypes: ['Number', 'Number', 'Number', 'Number'], args: [1, 2, 3, 4] });
+  t.ok(/max\(max\(max\([^(),]+, [^(),]+\), [^(),]+\), [^(),]+\)/.test(wgsl), wgsl);
+  t.ok(/[^(]min\([^(),]+, [^(),]+\)/.test(wgsl), wgsl);
+  t.notOk(/max\([^(),]+\)/.test(wgsl), wgsl);
+});
