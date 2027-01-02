@@ -22,6 +22,27 @@ class WebGLFunctionNode extends FunctionNode {
     }
   }
 
+  /**
+   * @desc Whether a ternary has a float branch, and a float or an integer literal
+   * in the other: GLSL needs one type for both, so both are then emitted as float
+   * @param {String} consequentType
+   * @param {String} alternateType
+   * @returns {Boolean}
+   */
+  isFloatTernary(consequentType, alternateType) {
+    const isFloat = type => type === 'Number' || type === 'Float';
+    return (isFloat(consequentType) && (isFloat(alternateType) || alternateType === 'LiteralInteger')) ||
+      (consequentType === 'LiteralInteger' && isFloat(alternateType));
+  }
+
+  getType(ast) {
+    if (ast && ast.type === 'ConditionalExpression' &&
+      this.isFloatTernary(this.getType(ast.consequent), this.getType(ast.alternate))) {
+      return 'Number';
+    }
+    return super.getType(ast);
+  }
+
   astConditionalExpression(ast, retArr) {
     if (ast.type !== 'ConditionalExpression') {
       throw this.astErrorOutput('Not a conditional expression', ast);
@@ -44,9 +65,15 @@ class WebGLFunctionNode extends FunctionNode {
     retArr.push('(');
     this.astGeneric(ast.test, retArr);
     retArr.push('?');
-    this.astGeneric(ast.consequent, retArr);
-    retArr.push(':');
-    this.astGeneric(ast.alternate, retArr);
+    if (this.isFloatTernary(consequentType, alternateType)) {
+      this.castLiteralToFloat(ast.consequent, retArr);
+      retArr.push(':');
+      this.castLiteralToFloat(ast.alternate, retArr);
+    } else {
+      this.astGeneric(ast.consequent, retArr);
+      retArr.push(':');
+      this.astGeneric(ast.alternate, retArr);
+    }
     retArr.push(')');
     return retArr;
   }
@@ -2140,8 +2167,18 @@ class WebGLFunctionNode extends FunctionNode {
       this.onFunctionCall(this.name, functionName, ast.arguments);
     }
 
+    // GLSL max and min take exactly two arguments, JavaScript's take more or fewer:
+    // max(a, b, c) becomes max(max(a, b), c), and max(a) becomes (a)
+    const isMinOrMax = isMathFunction && (functionName === 'max' || functionName === 'min');
+    const nestedCalls = isMinOrMax ? ast.arguments.length - 2 : 0;
+    for (let i = 0; i < nestedCalls; i++) {
+      retArr.push(`${ functionName }(`);
+    }
+
     // Call the function
-    retArr.push(functionName);
+    if (nestedCalls !== -1) {
+      retArr.push(functionName);
+    }
 
     // Open arguments space
     retArr.push('(');
@@ -2159,9 +2196,15 @@ class WebGLFunctionNode extends FunctionNode {
           case 'Integer':
             this.castValueToFloat(argument, retArr);
             break;
+          case 'LiteralInteger':
+            this.castLiteralToFloat(argument, retArr);
+            break;
           default:
             this.astGeneric(argument, retArr);
             break;
+        }
+        if (i > 0 && i <= nestedCalls) {
+          retArr.push(')');
         }
       }
     } else {
