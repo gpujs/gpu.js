@@ -254,12 +254,13 @@ class CPUFunctionNode extends FunctionNode {
       if (initArr.length > 0) {
         retArr.push(initArr.join(''), ';\n');
       }
-      retArr.push(`for (let ${iVariableName}=0;${iVariableName}<LOOP_MAX;${iVariableName}++){\n`);
+      // the update sits in the header, where a `continue` still runs it (#611)
+      const update = updateArr.length > 0 ? `,${updateArr.join('')}` : '';
+      retArr.push(`for (let ${iVariableName}=0;${iVariableName}<LOOP_MAX;${iVariableName}++${update}){\n`);
       if (testArr.length > 0) {
         retArr.push(`if (!${testArr.join('')}) break;\n`);
       }
       retArr.push(bodyArr.join(''));
-      retArr.push(`\n${updateArr.join('')};`);
       retArr.push('}\n');
     }
     return retArr;

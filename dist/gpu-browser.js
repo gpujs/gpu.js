@@ -5,7 +5,7 @@
  * GPU Accelerated JavaScript
  *
  * @version 2.24.2
- * @date Wed Dec 30 2026 11:58:49 GMT+0800 (Singapore Standard Time)
+ * @date Wed Dec 30 2026 19:23:28 GMT+0000 (Coordinated Universal Time)
  *
  * @license MIT
  * The MIT License
@@ -7131,6 +7131,29 @@
         retArr.push("continue;\n");
         return retArr;
       }
+      hasOwnContinue(body) {
+        const walk = node => {
+          if (!node || typeof node !== "object") return false;
+          if (Array.isArray(node)) return node.some(walk);
+          switch (node.type) {
+           case "ContinueStatement":
+            return true;
+
+           case "IfStatement":
+            return walk(node.consequent) || walk(node.alternate);
+
+           case "BlockStatement":
+            return walk(node.body);
+
+           case "SwitchStatement":
+            return node.cases.some(switchCase => walk(switchCase.consequent));
+
+           default:
+            return false;
+          }
+        };
+        return walk(body);
+      }
       astForStatement(ast, retArr) {
         return retArr;
       }
@@ -7768,10 +7791,10 @@
         } else {
           const iVariableName = this.getInternalVariableName("safeI");
           if (initArr.length > 0) retArr.push(initArr.join(""), ";\n");
-          retArr.push(`for (let ${iVariableName}=0;${iVariableName}<LOOP_MAX;${iVariableName}++){\n`);
+          const update = updateArr.length > 0 ? `,${updateArr.join("")}` : "";
+          retArr.push(`for (let ${iVariableName}=0;${iVariableName}<LOOP_MAX;${iVariableName}++${update}){\n`);
           if (testArr.length > 0) retArr.push(`if (!${testArr.join("")}) break;\n`);
           retArr.push(bodyArr.join(""));
-          retArr.push(`\n${updateArr.join("")};`);
           retArr.push("}\n");
         }
         return retArr;
@@ -10326,12 +10349,14 @@
           this.popState("loop-body");
         }
         if (isSafe === null) isSafe = this.isSafe(forNode.init) && this.isSafe(forNode.test);
+        const hasContinue = this.hasOwnContinue(forNode.body);
         return this.emitForParts({
           initArr: initArr,
           testArr: testArr,
           updateArr: updateArr,
           bodyArr: bodyArr,
-          isSafe: isSafe
+          isSafe: isSafe,
+          hasContinue: hasContinue
         }, retArr);
       }
       loopIndexAssignedInLoop(forNode, declarations) {
@@ -10374,7 +10399,7 @@
         return found;
       }
       emitForParts(parts, retArr) {
-        const {initArr: initArr, testArr: testArr, updateArr: updateArr, bodyArr: bodyArr, isSafe: isSafe} = parts;
+        const {initArr: initArr, testArr: testArr, updateArr: updateArr, bodyArr: bodyArr, isSafe: isSafe, hasContinue: hasContinue} = parts;
         if (isSafe) {
           const initString = initArr.join("");
           const initNeedsSemiColon = initString[initString.length - 1] !== ";";
@@ -10384,6 +10409,14 @@
         } else {
           const iVariableName = this.getInternalVariableName("safeI");
           if (initArr.length > 0) retArr.push(initArr.join(""), "\n");
+          if (hasContinue && updateArr.length > 0) {
+            retArr.push(`for (int ${iVariableName}=0;${iVariableName}<=LOOP_MAX;${iVariableName}++){\n`);
+            retArr.push(`if (${iVariableName}>0){${updateArr.join("")};}\n`);
+            retArr.push(`if (${iVariableName}==LOOP_MAX${testArr.length > 0 ? ` || !${testArr.join("")}` : ""}) break;\n`);
+            retArr.push(bodyArr.join(""));
+            retArr.push("}\n");
+            return retArr;
+          }
           retArr.push(`for (int ${iVariableName}=0;${iVariableName}<LOOP_MAX;${iVariableName}++){\n`);
           if (testArr.length > 0) retArr.push(`if (!${testArr.join("")}) break;\n`);
           retArr.push(bodyArr.join(""));
@@ -16309,6 +16342,14 @@
         } else {
           const iVariableName = this.getInternalVariableName("safeI");
           if (initArr.length > 0) retArr.push(initArr.join(""), "\n");
+          if (updateArr.length > 0 && this.hasOwnContinue(forNode.body)) {
+            retArr.push(`for (var ${iVariableName} : i32 = 0;${iVariableName}<=LOOP_MAX;${iVariableName}++){\n`);
+            retArr.push(`if (${iVariableName}>0) { ${updateArr.join("")}; }\n`);
+            retArr.push(`if (${iVariableName}==LOOP_MAX${testArr.length > 0 ? ` || !(${testArr.join("")})` : ""}) { break; }\n`);
+            retArr.push(bodyArr.join(""));
+            retArr.push("}\n");
+            return retArr;
+          }
           retArr.push(`for (var ${iVariableName} : i32 = 0;${iVariableName}<LOOP_MAX;${iVariableName}++){\n`);
           if (testArr.length > 0) retArr.push(`if (!(${testArr.join("")})) { break; }\n`);
           retArr.push(bodyArr.join(""));
