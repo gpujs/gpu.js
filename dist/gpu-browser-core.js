@@ -5,7 +5,7 @@
  * GPU Accelerated JavaScript
  *
  * @version 2.24.2
- * @date Wed Dec 30 2026 11:58:49 GMT+0800 (Singapore Standard Time)
+ * @date Wed Dec 30 2026 09:19:51 GMT+0300 (GMT+03:00)
  *
  * @license MIT
  * The MIT License
@@ -6862,7 +6862,19 @@
       }
       astIfStatement(ifNode, retArr) {
         retArr.push("if (");
-        this.astGeneric(ifNode.test, retArr);
+        if (ifNode.test.type === "AssignmentExpression" && ifNode.test.left.type === "Identifier") {
+          const testType = this.getType(ifNode.test);
+          if (testType === "Number" || testType === "Float") {
+            this.astGeneric(ifNode.test, retArr);
+            retArr.push("!=0.0&&");
+            this.astGeneric(ifNode.test.left, retArr);
+            retArr.push("==");
+            this.astGeneric(ifNode.test.left, retArr);
+          } else if (testType === "Integer" || testType === "LiteralInteger") {
+            this.astGeneric(ifNode.test, retArr);
+            retArr.push("!=0");
+          } else this.astGeneric(ifNode.test, retArr);
+        } else this.astGeneric(ifNode.test, retArr);
         retArr.push(")");
         if (ifNode.consequent.type === "BlockStatement") this.astGeneric(ifNode.consequent, retArr); else {
           retArr.push(" {\n");

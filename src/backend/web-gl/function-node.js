@@ -1597,7 +1597,26 @@ class WebGLFunctionNode extends FunctionNode {
    */
   astIfStatement(ifNode, retArr) {
     retArr.push('if (');
-    this.astGeneric(ifNode.test, retArr);
+    if (
+      ifNode.test.type === 'AssignmentExpression' &&
+      ifNode.test.left.type === 'Identifier'
+    ) {
+      const testType = this.getType(ifNode.test);
+      if (testType === 'Number' || testType === 'Float') {
+        this.astGeneric(ifNode.test, retArr);
+        retArr.push('!=0.0&&');
+        this.astGeneric(ifNode.test.left, retArr);
+        retArr.push('==');
+        this.astGeneric(ifNode.test.left, retArr);
+      } else if (testType === 'Integer' || testType === 'LiteralInteger') {
+        this.astGeneric(ifNode.test, retArr);
+        retArr.push('!=0');
+      } else {
+        this.astGeneric(ifNode.test, retArr);
+      }
+    } else {
+      this.astGeneric(ifNode.test, retArr);
+    }
     retArr.push(')');
     if (ifNode.consequent.type === 'BlockStatement') {
       this.astGeneric(ifNode.consequent, retArr);
