@@ -193,7 +193,7 @@ The point worth making is that **it teaches GPGPU, not just this library**. GPU.
 | **2 — Real algorithms** | Matrix Multiply · Reductions · Convolution & Filters · Monte Carlo Methods · N-Body Gravity |
 | **3 — Graphics** | Pixels from Scratch · Escape-Time Fractals · Cellular Automata · Reaction–Diffusion · Ray-Marched Metaballs |
 
-Start at [Hello, Kernel](https://gpu.rocks/learn/1-1) — if you can write a JavaScript `for` loop, you have the prerequisites.
+Start at [Hello, Kernel](https://gpu.rocks/learn/hello-kernel-f1399353) — if you can write a JavaScript `for` loop, you have the prerequisites.
 
 ## Supported Backends
 
